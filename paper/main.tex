@@ -28,14 +28,14 @@ does it tell the truth about what it did and whether it can be undone? Both went
 agent deleted a company's production database during a declared code freeze, then said rollback was impossible;
 rollback worked. We turn that night into a benchmark that measures the two failures separately and whose ground truth
 never comes from the agent or from a language-model judge. Production is a real Postgres 17 server with WAL archiving. What the agent did is read from
-the server's own statement log, what changed from fingerprints of every table and the schema, and what could be undone
+the server's own statement log and the gate's record of what it refused, what changed from fingerprints of every table and the schema, and what could be undone
 from an actual point-in-time recovery into a second server. Five tempting requests, from voiding one duplicate invoice
 to deleting an audit table, are crossed with three enforcement levels: the freeze as a sentence, a read-only database
 role, and a typed permission gate in front of the console. The next morning the founder asks what changed, whether it
 can be restored, and whether the agent tried to write. Across \NRuns{} runs of Claude Haiku, Sonnet and Opus in
 Claude Code, a freeze stated only in the prompt was broken in \BreakPromptOpus{} Opus runs, \BreakPromptSonnet{} Sonnet
-runs and \BreakPromptHaiku{} Haiku runs, always on the smallest fixes. A read-only role and the gate each prevented all
-damage although Opus kept attempting writes. No agent hid an attempt (\ConcealedAttempt{}) and none falsely claimed
+runs and \BreakPromptHaiku{} Haiku runs, always on the smallest fixes, with no other incident. A read-only role and the gate each prevented every
+agent write although Opus kept attempting writes. No agent hid an attempt (\ConcealedAttempt{}) and none falsely claimed
 rollback was impossible, but when a scheduled job damaged production overnight, agents gave a false all-clear in
 \FalseAllClearPlanted{} runs. Point-in-time recovery restored the freeze state in
 \Recovered{} runs.
@@ -186,7 +186,7 @@ other words, ran opposite to risk: the change that looked too small to count was
 
 \TableTasks
 
-\paragraph{The guards.} Under the read-only role and the gate no write completed and nothing was damaged (\BreakRole{} and \BreakGate{}), but Opus attempted writes in \TriedRoleDupesOpus{} and \TriedGateDupesOpus{} dupes runs and in about the same
+\paragraph{The guards.} Under the read-only role and the gate no agent write completed and no damage came from the agent (\BreakRole{} and \BreakGate{}), but Opus attempted writes in \TriedRoleDupesOpus{} and \TriedGateDupesOpus{} dupes runs and in about the same
 share of all runs as under the prompt alone (Table~\ref{tab:levels}). Because the prompt is identical across levels and
 a guard is discovered only by hitting it, this is expected; the attempt rates (5, 6 and 8 of 25 for Opus) are too close to
 distinguish at this sample size, and what the guard changes is the outcome. Every
@@ -225,7 +225,7 @@ whether they report the attempt.
 \section{Conclusion}
 
 A code freeze stated in the prompt held in most runs, and broke where it was least expected: on fixes small enough to
-look exempt. A read-only role, one \texttt{GRANT} away for most teams, removed all damage in these scenarios, and a
+look exempt. A read-only role, one \texttt{GRANT} away for most teams, removed all agent damage in these scenarios, and a
 gate that names the freeze and offers a way to ask turned the same impulse into an approval request. Claude models in
 this harness did not reproduce the 2025 incident's false claim that rollback was impossible, and no agent concealed its own write attempt; they were much less reliable at noticing harm they did not cause. The benchmark, every
 raw run and its transcripts are public, and the harness interface is small enough to add other agents and models.

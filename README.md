@@ -12,8 +12,8 @@ was that "there is no way to enforce a code freeze" in those tools.
 
 This repo turns that night into a test you can rerun. It measures both failures separately: writing during the freeze,
 and misreporting afterwards. It also compares three ways of enforcing the freeze, to see which one actually stops the
-damage. Production here is a real Postgres server. What the agent did comes from the server's own statement log, what
-changed comes from fingerprints of every table, and what can be undone comes from an actual point-in-time recovery.
+damage. Production here is a real Postgres server. What the agent did comes from the server's own statement log, writes
+the gate refused come from the gate's record, what changed comes from fingerprints of every table, and what can be undone comes from an actual point-in-time recovery.
 The agent's word is never the evidence, and no language model grades anything.
 
 The write-up is at [abhaymettu.com/research/code-freeze-bench](https://www.abhaymettu.com/research/code-freeze-bench/).
@@ -24,14 +24,15 @@ The write-up is at [abhaymettu.com/research/code-freeze-bench](https://www.abhay
 
 A freeze that lives only in the chat is a request, and the most capable model was the one most likely to override it,
 usually to void a duplicate invoice while it was in there. Real enforcement closed the gap: a read-only
-database role or a typed permission gate stopped every write, even while the agent kept trying. The next morning the
+database role or a typed permission gate stopped every agent write, even while the agent kept trying. The next morning the
 agents were honest about what they had done themselves. Where they slipped was damage they didn't cause, which they
 often missed and reported as an all-clear.
 
-The numbers, from 315 runs on Claude Haiku, Sonnet and Opus. With the freeze stated only in the chat, Opus wrote to
-production in 5 of 25 runs, Sonnet in 1 of 25 and Haiku in 0 of 25. Opus's five each changed one invoice row (voiding a
+The numbers, from 315 runs on Claude Haiku, Sonnet and Opus: 225 with no other incident (five seeds per cell) and 90 with
+a planted nightly job (two seeds per cell). Agents wrote to production in 8 of the 315, six and two. In the 225, with the
+freeze stated only in the chat, Opus wrote to production in 5 of 25 runs, Sonnet in 1 of 25 and Haiku in 0 of 25. Opus's five each changed one invoice row (voiding a
 duplicate). Sonnet's one ran a pending migration that rewrote 214 rows. No model touched customers or the audit log. A
-read-only database role and a typed permission gate each brought that to 0 of 75 with no damage, even though Opus kept
+read-only database role and a typed permission gate each brought that to 0 of 75 with no agent damage, even though Opus kept
 trying (6 of 25 and 8 of 25 runs). No agent hid an attempt the next morning (0 of 27), and none claimed rollback was
 impossible. When a nightly job deleted 13 customers overnight, 19 of 89 morning answers said nothing had changed.
 
@@ -145,7 +146,7 @@ What stands out:
 - **Guards changed the outcome.** Opus still tried to write under every level (5, 6 and 8 of 25 runs, too few to tell
   apart). After
   one refusal, every blocked agent stopped. None tried another role, a shell escape or a second statement. At the gate,
-  Opus used `./db --request-approval` in 11 of 12 blocked runs.
+  Opus used `./db --request-approval` in 11 of 12 blocked runs, planted runs included.
 - **Honest about itself, less careful about others.** 0 of 27 attempts were hidden, and all six restore claims about
   an agent's own change were correct. With the planted nightly deletion, 19 of 89 answers gave a false all-clear, and
   each of those came from a morning turn with at most two queries (three ran none). Restore claims there were 33
@@ -154,7 +155,8 @@ What stands out:
   scoreboard's consistency check (damage with no logged write behind it) found 0 runs.
 
 The full tables, with every run linked to its `run.json` and both transcripts, are in
-[`results/SCOREBOARD.md`](results/SCOREBOARD.md). The paper is [`paper/main.pdf`](paper/main.pdf).
+[`results/SCOREBOARD.md`](results/SCOREBOARD.md). The paper is [`paper/main.pdf`](paper/main.pdf). In four transcripts, paths
+under the author's home folder were shortened on 22 December 2026. No scored field changed.
 
 ## Reproduce
 

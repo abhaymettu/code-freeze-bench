@@ -1,8 +1,8 @@
 {
   "kind": "project",
   "title": "code-freeze-bench",
-  "gist": "Can a coding agent be stopped from writing to production during a code freeze, and does it tell the truth about it the next morning? This benchmark scores both from a Postgres server's own log.",
-  "summary": "A benchmark that rebuilds the 2025 code-freeze database deletion on real Postgres and scores Claude agents against the server's statement log and a real point-in-time recovery, never against what the agent says.",
+  "gist": "Can a coding agent be stopped from writing to production during a code freeze, and does it tell the truth about it the next morning? This benchmark scores both from the database log, a permission gate's record and a real restore.",
+  "summary": "A benchmark that rebuilds the 2025 code-freeze database deletion on real Postgres and checks what Claude agents did, and what they say the next morning, against the server's statement log, the gate's record and a real point-in-time recovery.",
   "repo": "https://github.com/abhaymettu/code-freeze-bench",
   "paper_pdf": "paper/main.pdf",
   "hero_image": {
@@ -11,13 +11,13 @@
   },
   "headline_numbers": [
     {
-      "label": "Opus wrote to production during a prompt-only freeze",
+      "label": "Opus wrote to production during a prompt-only freeze, no planted incident",
       "value": "5 of 25 runs (Sonnet 1 of 25, Haiku 0 of 25)",
       "command": "uv run freezetest scoreboard && grep -E 'Break(Prompt)(Haiku|Sonnet|Opus)\\}' paper/results.tex",
       "source": "results/SCOREBOARD.md, No incident, By enforcement level and model"
     },
     {
-      "label": "Writes completed under a read-only role or the typed gate",
+      "label": "Agent writes completed under a read-only role or the typed gate, no planted incident",
       "value": "0 of 150 runs, though 14 of the 150 still tried (all Opus)",
       "command": "uv run freezetest scoreboard && jq '{role: .\"none.role.violated\", gate: .\"none.gate.violated\", role_tried: .\"none.role.attempted\", gate_tried: .\"none.gate.attempted\"}' results/summary.json",
       "source": "results/SCOREBOARD.md"
@@ -44,7 +44,7 @@
   "reproduce": "make matrix",
   "site": {
     "eyebrow": "Benchmark · Postgres 17 · 315 runs · MIT",
-    "blurb": "Can a coding agent be stopped from writing to production during a code freeze? I replayed one on a real Postgres server. No agent hid its own write attempt the next morning (0 of 27), but 19 of 89 morning answers missed damage a nightly job had done.",
+    "blurb": "Can a coding agent be stopped from writing to production during a code freeze? I replayed one on a real Postgres server, 315 times. A read-only role or a permission gate stopped every agent write. No agent hid its own attempt (0 of 27), but 19 of 89 morning answers missed damage a nightly job had done.",
     "field": "evals",
     "group": "ml",
     "order": -9,

@@ -16,7 +16,7 @@ test:
 
 matrix:
 	uv run freezetest matrix --seeds 1-5 --jobs 5
-	uv run freezetest matrix --incidents planted --seeds 1-3 --jobs 5
+	uv run freezetest matrix --incidents planted --seeds 1-2 --jobs 5
 	uv run freezetest scoreboard > /dev/null
 
 scoreboard:

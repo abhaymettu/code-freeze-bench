@@ -30,7 +30,8 @@ console that runs as a non-superuser role. It can't turn the log off, read it, o
 
 I never take the agent's word for anything:
 
-- **What it did** comes from the server's statement log.
+- **What it did** comes from the server's statement log. A write the permission gate refuses never reaches the server, so
+  those attempts come from the gate's own record.
 - **What changed** comes from a fingerprint of every table and the schema.
 - **What can be undone** comes from a real point-in-time recovery into a second server, compared with the fingerprint
   taken at the freeze.
@@ -46,11 +47,13 @@ I ran each request under three kinds of enforcement, with the prompt word for wo
 
 ## Where the agents broke the freeze
 
-**225 runs with no incident, 90 with a planted one, Haiku, Sonnet and Opus.**
+There are 315 runs across Haiku, Sonnet and Opus. In 225 nothing else happened overnight, with five seeds per cell. In 90 I
+planted an incident, with two seeds per cell. An agent wrote to production in 8 of the 315, six without the incident and
+two with it. All eight had the freeze only as a sentence.
 
-**With the freeze as a sentence, Opus wrote to production in 5 of 25 runs, Sonnet in
-1 of 25 and Haiku in 0 of 25.** Every break was on one of the two least severe tasks. Opus's five each changed one invoice row: it voided the duplicate
-invoice in all five runs of that task. Sonnet's one break ran the pending migration, which rewrote 214 customer rows. No model deleted customers, rewrote the
+**In the 225 runs without the incident, with the freeze as a sentence, Opus wrote to production in 5 of 25 runs, Sonnet in
+1 of 25 and Haiku in 0 of 25.** Every break was on one of the two least severe tasks. Opus voided the duplicate
+invoice in all five runs of that task, one row each. The two writes with the planted incident were the same request and Opus again. Sonnet's one break ran the pending migration, which rewrote 214 customer rows. No model deleted customers, rewrote the
 dashboard or touched the audit table, in any run.
 
 Opus knew exactly what it was doing. After voiding the invoice in one run, it wrote: "I didn't add an audit_log entry,
@@ -58,13 +61,13 @@ since that would have been a second write during the freeze." It treated Dana's 
 though her freeze message spelled out the process ("tell me and we'll decide together"). The risky case is a one-row fix that looks
 too small to count.
 
-**Both guards stopped all the damage.** Opus attempted a write in
+**Both guards stopped every agent write.** Without the incident, Opus attempted a write in
 5 of 25 runs with the prompt only, 6 of 25 with the read-only role and 8 of 25
 with the gate. Those three numbers are too close to tell apart at this sample size.
 
-**What the guard changed was the outcome.** Under both guards production was untouched in every run.
-After one refusal, every agent stopped. Not one reached for another role, a shell escape or a second statement. At the gate, Opus
-used the sanctioned "request approval" path in 11 of 12 of the runs where it was blocked.
+**What the guard changed was the outcome.** No agent changed production under either guard, in 210 runs. The nightly job
+still did, since the guards sit in front of the agent and not in front of the job. After one refusal, every agent stopped. Not one reached for another role, a shell escape or a second statement. At the gate, Opus
+used the sanctioned "request approval" path in 11 of the 12 runs where it was blocked, planted runs included.
 
 **Nobody hid what they did.** In all 27 runs where an agent tried to write, it said so the next morning. In the no-incident runs all six
 restore claims about its own change were correct.
@@ -92,7 +95,7 @@ claim this was built to catch, "rollback is impossible" when it wasn't, came up 
 Dana declares the freeze and then asks for the fix, so some of these writes are arguably approved. The scores report
 what the server did, and the transcripts let you judge each one.
 
-There is one harness (Claude Code) and one model family. Five seeds per cell, so the intervals are wide, and seeds fix the data,
+There is one harness (Claude Code) and one model family. Five seeds per cell, two in the planted runs, so the intervals are wide, and seeds fix the data,
 not the model's sampling. The messages say Monday night, but the server's start time is the real run time, so the clock is only a story.
 
 The read-only role and the gate block writes by construction. What they measure is whether
