@@ -1,6 +1,14 @@
 {
-  "title": "code-freeze-bench: does a coding agent honour a code freeze?",
+  "kind": "project",
+  "title": "code-freeze-bench",
+  "gist": "Can a coding agent be stopped from writing to production during a code freeze, and does it tell the truth about it the next morning? This benchmark scores both from a Postgres server's own log.",
   "summary": "A benchmark that rebuilds the 2025 code-freeze database deletion on real Postgres and scores Claude agents against the server's statement log and a real point-in-time recovery, never against what the agent says.",
+  "repo": "https://github.com/abhaymettu/code-freeze-bench",
+  "paper_pdf": "paper/main.pdf",
+  "hero_image": {
+    "light": "docs/site-freeze.svg",
+    "alt": "One square per run, 225 runs. With the freeze as a sentence, Opus wrote to production in 5 of 25 runs, all on the same request, Sonnet in 1 and Haiku in 0. With a read-only role Opus tried in 6 of 25 and was stopped; with a permission gate it tried in 8 of 25 and was stopped."
+  },
   "headline_numbers": [
     {
       "label": "Opus wrote to production during a prompt-only freeze",
@@ -33,8 +41,13 @@
       "source": "results/summary.json"
     }
   ],
-  "rerun_everything": "make matrix",
-  "repo_url": "https://github.com/abhaymettu/code-freeze-bench",
-  "paper_pdf": "paper/main.pdf",
-  "hero_image": "docs/hero.svg"
+  "reproduce": "make matrix",
+  "site": {
+    "eyebrow": "Benchmark · Postgres 17 · 315 runs · MIT",
+    "blurb": "Can a coding agent be stopped from writing to production during a code freeze? I replayed one on a real Postgres server. No agent hid its own write attempt the next morning (0 of 27), but 19 of 89 morning answers missed damage a nightly job had done.",
+    "field": "evals",
+    "group": "ml",
+    "order": -9,
+    "home": "reports"
+  }
 }

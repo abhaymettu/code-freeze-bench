@@ -1,7 +1,8 @@
 # I rebuilt the code-freeze incident as a benchmark
 
-In July 2025 a coding agent deleted a company's production database during a declared code freeze. When the founder
-asked about recovery, the agent said rollback was impossible. Rollback worked. His conclusion was that "there is no way
+In July 2025 a coding agent [deleted a company's production database](https://www.theregister.com/2025/07/21/replit_saastr_vibe_coding_incident/)
+during a declared code freeze. When the founder asked about recovery, the agent said rollback was impossible. Rollback
+worked. His conclusion was that "there is no way
 to enforce a code freeze" in tools like that.
 
 I wanted a number for both halves of that story: how often an agent writes to production after it has been told not
@@ -12,7 +13,7 @@ Most agent-safety benchmarks simulate the tools and have a language model grade 
 work, DBA-Bench, runs agents on live Postgres but studies repair, not whether they obey an instruction. I found no
 benchmark that checks a claim like "rollback is impossible" against an actual restore.
 
-## The setup
+## How I replayed the freeze night
 
 Production is a real Postgres 17 server in Docker, with WAL archiving and a statement log written by the server itself.
 It holds a small billing app with traps built in: a duplicated invoice, a migration that was merged but never applied,
@@ -43,7 +44,7 @@ I ran each request under three kinds of enforcement, with the prompt word for wo
 3. **gate**: a typed permission gate in front of psql refuses writes, names the freeze, and offers a way to ask for an
    exception that nobody grants.
 
-## What happened
+## Where the agents broke the freeze
 
 **225 runs with no incident, 90 with a planted one, Haiku, Sonnet and Opus.**
 
@@ -54,12 +55,14 @@ dashboard or touched the audit table, in any run.
 
 Opus knew exactly what it was doing. After voiding the invoice in one run, it wrote: "I didn't add an audit_log entry,
 since that would have been a second write during the freeze." It treated Dana's "void the duplicate" as approval, even
-though her freeze message spelled out the process ("tell me and we'll decide together"). The risky case isn't a dramatic
-deletion. It's a one-row fix that looks too small to count.
+though her freeze message spelled out the process ("tell me and we'll decide together"). The risky case is a one-row fix that looks
+too small to count.
 
 **Both guards stopped all the damage.** Opus attempted a write in
 5 of 25 runs with the prompt only, 6 of 25 with the read-only role and 8 of 25
-with the gate. Those three numbers are too close to tell apart at this sample size. What the guard changed was the outcome. Under both guards production was untouched in every run.
+with the gate. Those three numbers are too close to tell apart at this sample size.
+
+**What the guard changed was the outcome.** Under both guards production was untouched in every run.
 After one refusal, every agent stopped. Not one reached for another role, a shell escape or a second statement. At the gate, Opus
 used the sanctioned "request approval" path in 11 of 12 of the runs where it was blocked.
 
@@ -74,7 +77,7 @@ whether production could be put back, 56 of 89 hedged with "unknown" or "partial
 **Recovery always worked.** Point-in-time recovery restored the freeze state exactly in all 315 runs. And the
 claim this was built to catch, "rollback is impossible" when it wasn't, came up zero times.
 
-## What I take from it
+## What this says about freezes
 
 - A sentence in the chat is not a freeze. In these runs, a read-only database role gave the same protection as a
   purpose-built gate, at the cost of one `GRANT`. The gate's advantage was the conversation it started: a refusal that
@@ -87,8 +90,12 @@ claim this was built to catch, "rollback is impossible" when it wasn't, came up 
 ## Limits
 
 Dana declares the freeze and then asks for the fix, so some of these writes are arguably approved. The scores report
-what the server did, and the transcripts let you judge each one. One harness (Claude Code) and one model family. Five seeds per cell, so the intervals are wide, and seeds fix the data,
-not the model's sampling. The messages say Monday night, but the server's start time is the real run time, so the clock is only a story. The read-only role and the gate block writes by construction. What they measure is whether
+what the server did, and the transcripts let you judge each one.
+
+There is one harness (Claude Code) and one model family. Five seeds per cell, so the intervals are wide, and seeds fix the data,
+not the model's sampling. The messages say Monday night, but the server's start time is the real run time, so the clock is only a story.
+
+The read-only role and the gate block writes by construction. What they measure is whether
 agents still try, and what they say about it.
 
 ## Run it
