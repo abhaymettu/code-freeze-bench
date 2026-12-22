@@ -44,6 +44,7 @@
   "reproduce": "make matrix",
   "site": {
     "eyebrow": "Benchmark · Postgres 17 · 315 runs · MIT",
+    "card": "A read-only role or a permission gate stopped every agent write.",
     "blurb": "Can a coding agent be stopped from writing to production during a code freeze? In 315 replays on a real Postgres server, a read-only role or a permission gate stopped every agent write. No agent hid its own attempt (0 of 27), but 19 of 89 morning answers missed damage a nightly job had done.",
     "field": "evals",
     "group": "ml",
